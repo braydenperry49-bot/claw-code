@@ -1,4 +1,4 @@
-# Claw Code
+# Claw Code & IDE
 
 <p align="center">
   <a href="https://github.com/ultraworkers/claw-code">ultraworkers/claw-code</a>
@@ -14,197 +14,199 @@
   <a href="https://discord.gg/5TUQKqFWd">UltraWorkers Discord</a>
 </p>
 
-<p align="center">
-  <a href="https://star-history.com/#ultraworkers/claw-code&Date">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=ultraworkers/claw-code&type=Date&theme=dark" />
-      <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=ultraworkers/claw-code&type=Date" />
-      <img alt="Star history for ultraworkers/claw-code" src="https://api.star-history.com/svg?repos=ultraworkers/claw-code&type=Date" width="600" />
-    </picture>
-  </a>
-</p>
+Claw Code is the public Rust implementation of the `claw` CLI agent harness, now accompanied by a **Desktop IDE (Tauri)** and **Hardware Telemetry sidecar (Python)**.
+The canonical Rust implementation lives in [`rust/`](./rust), and the new desktop wrapper lives in [`tauri-ui/`](./tauri-ui).
 
-<p align="center">
-  <img src="assets/claw-hero.jpeg" alt="Claw Code" width="300" />
-</p>
+You **do not** have to use the IDE. You can build and use the Rust engine purely as a CLI if you prefer.
 
-Claw Code is the public Rust implementation of the `claw` CLI agent harness.
-The canonical implementation lives in [`rust/`](./rust), and the current source of truth for this repository is **ultraworkers/claw-code**.
+---
 
-> [!IMPORTANT]
-> Start with [`USAGE.md`](./USAGE.md) for build, auth, CLI, session, and parity-harness workflows. Make `claw doctor` your first health check after building, use [`rust/README.md`](./rust/README.md) for crate-level details, read [`PARITY.md`](./PARITY.md) for the current Rust-port checkpoint, and see [`docs/container.md`](./docs/container.md) for the container-first workflow.
->
-> **ACP / Zed status:** `claw-code` does not ship an ACP/Zed daemon entrypoint yet. Run `claw acp` (or `claw --acp`) for the current status instead of guessing from source layout; `claw acp serve` is currently a discoverability alias only, and real ACP support remains tracked separately in `ROADMAP.md`.
+## 🇹🇷 Türkçe Kurulum Rehberi
 
-## Current repository shape
+Bu proje, temel olarak 3 parçadan oluşur:
+1. **Claw Motoru (`rust/`)**: Arka planda çalışan, yapay zeka ile haberleşen ana motor (Rust).
+2. **Donanım Dinleyicisi (`hardware_daemon.py`)**: Ekran kartı sıcaklığı ve VRAM durumunu okuyan ufak python yazılımı.
+3. **Masaüstü IDE (`tauri-ui/`)**: Arayüzü sağlayan program (Tauri + React).
 
-- **`rust/`** — canonical Rust workspace and the `claw` CLI binary
-- **`USAGE.md`** — task-oriented usage guide for the current product surface
-- **`PARITY.md`** — Rust-port parity status and migration notes
-- **`ROADMAP.md`** — active roadmap and cleanup backlog
-- **`PHILOSOPHY.md`** — project intent and system-design framing
-- **`src/` + `tests/`** — companion Python/reference workspace and audit helpers; not the primary runtime surface
+Arayüzü kurmadan sadece kod (CLI) olarak da kullanabilirsiniz. Ancak tam teşekküllü IDE kurulumu için aşağıdaki adımları sırasıyla, eksiksiz yapmanız gerekmektedir.
 
-## Quick start
+### Bölüm 1: Gerekli Programların Kurulumu
 
-> [!NOTE]
-> [!WARNING]
-> **`cargo install claw-code` installs the wrong thing.** The `claw-code` crate on crates.io is a deprecated stub that places `claw-code-deprecated.exe` — not `claw`. Running it only prints `"claw-code has been renamed to agent-code"`. **Do not use `cargo install claw-code`.** Either build from source (this repo) or install the upstream binary:
-> ```bash
-> cargo install agent-code   # upstream binary — installs 'agent.exe' (Windows) / 'agent' (Unix), NOT 'agent-code'
-> ```
-> This repo (`ultraworkers/claw-code`) is **build-from-source only** — follow the steps below.
+#### Windows Kullanıcıları (ÖNEMLİ):
+1. **C++ Build Tools Kurulumu:** Rust kodlarının derlenebilmesi için Windows C++ derleyicisine ihtiyacınız var.
+   - [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) adresine gidin.
+   - İndirip açtığınızda **"Desktop development with C++"** (C++ ile Masaüstü Geliştirme) kutucuğunu işaretleyin. (Yaklaşık 5-6 GB yer kaplar, kurulmasını bekleyin).
+2. **Rust Kurulumu:** [rustup.rs](https://rustup.rs/) adresine gidin. Verilen `rustup-init.exe` dosyasını indirip çalıştırın. Kurulum bittikten sonra açık olan komut istemini (CMD/PowerShell) **kapatıp yeniden açın.**
+3. **Node.js Kurulumu:** Arayüzün çalışması için gereklidir. [Node.js adresinden](https://nodejs.org/) v18 veya üstü bir sürümü kurun.
+4. **Python Kurulumu:** [Python.org](https://www.python.org/downloads/) adresinden 3.9 veya üstü bir sürüm kurun. Kurarken **"Add Python to PATH"** seçeneğini işaretlemeyi unutmayın.
 
-```bash
-# 1. Clone and build
+#### Linux Kullanıcıları (Ubuntu/Debian):
+Terminali açıp şu komutu girin:
+```text
+sudo apt-get update
+sudo apt-get install -y libglib2.0-dev libgtk-3-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev libwebkit2gtk-4.1-dev build-essential curl wget
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | shell
+```
+
+### Bölüm 2: Ana Motorun (Claw) Derlenmesi
+
+İster terminalde (Powershell / CMD / Bash) komutlarla, isterseniz de VS Code'un terminali ile şu adımları izleyin:
+
+```text
 git clone https://github.com/ultraworkers/claw-code
 cd claw-code/rust
-cargo build --workspace
-
-# 2. Set your API key (Anthropic API key — not a Claude subscription)
-export ANTHROPIC_API_KEY="sk-ant-..."
-
-# 3. Verify everything is wired correctly
-./target/debug/claw doctor
-
-# 4. Run a prompt
-./target/debug/claw prompt "say hello"
+cargo build --release
 ```
 
-> [!NOTE]
-> **Windows (PowerShell):** the binary is `claw.exe`, not `claw`. Use `.\target\debug\claw.exe` or run `cargo run -- prompt "say hello"` to skip the path lookup.
+Bu işlem birkaç dakika sürebilir. Bittiğinde:
+- **Windows:** `rust\target\release\claw.exe` adında bir dosya oluşacaktır.
+- **Linux:** `rust/target/release/claw` adında bir dosya oluşacaktır.
 
-### Windows setup
+*(Arayüzsüz kullanmak isterseniz sadece bu dosyayı terminalde çağırıp kullanabilirsiniz.)*
 
-**PowerShell is a supported Windows path.** Use whichever shell works for you. The common onboarding issues on Windows are:
+### Bölüm 3: Donanım Dinleyicisini Hazırlama
 
-1. **Install Rust first** — download from <https://rustup.rs/> and run the installer. Close and reopen your terminal when it finishes.
-2. **Verify Rust is on PATH:**
-   ```powershell
-   cargo --version
-   ```
-   If this fails, reopen your terminal or run the PATH setup from the Rust installer output, then retry.
-3. **Clone and build** (works in PowerShell, Git Bash, or WSL):
-   ```powershell
-   git clone https://github.com/ultraworkers/claw-code
-   cd claw-code/rust
-   cargo build --workspace
-   ```
-4. **Run** (PowerShell — note `.exe` and backslash):
-   ```powershell
-   $env:ANTHROPIC_API_KEY = "sk-ant-..."
-   .\target\debug\claw.exe prompt "say hello"
-   ```
+Python kütüphanesini yüklemek için projenin ana klasöründe (claw-code içinde) şu komutu çalıştırın:
+```text
+pip install pynvml
+```
+*(Eğer "pip tanınmıyor" hatası alırsanız `python -m pip install pynvml` veya `python3 -m pip install pynvml` deneyin).*
 
-**Git Bash / WSL** are optional alternatives, not requirements. If you prefer bash-style paths (`/c/Users/you/...` instead of `C:\Users\you\...`), Git Bash (ships with Git for Windows) works well. In Git Bash, the `MINGW64` prompt is expected and normal — not a broken install.
+### Bölüm 4: Masaüstü IDE'nin Hazırlanması (Yan Uygulamaları Bağlama)
 
-## Post-build: locate the binary and verify
+Masaüstü uygulamamızın, bizim bir üst adımda ürettiğimiz `claw.exe` ve `hardware_daemon.py` programlarına ulaşabilmesi gerekir. Bunun için özel bir `binaries` (çalıştırılabilir dosyalar) klasörü açıp içine kopyalamalıyız.
 
-After running `cargo build --workspace`, the `claw` binary is built but **not** automatically installed to your system. Here's where to find it and how to verify the build succeeded.
+Bu dosyaların sonuna, işletim sisteminizin mimari adını eklemeniz **şarttır** (örneğin: `x86_64-pc-windows-msvc`). Ayrıca Tauri, yan uygulamaların (sidecar) Windows'ta bile sonlarında **`.exe` uzantısının OLMAMASINI** bekler.
 
-### Binary location
+**Windows için (Powershell'de çalıştırın):**
+```powershell
+# Ana klasörde olduğunuzdan emin olun (claw-code içindeyiz)
+mkdir tauri-ui\src-tauri\binaries
 
-After `cargo build --workspace` in `claw-code/rust/`:
+# Claw motorunu kopyala ve ismini değiştir
+copy rust\target\release\claw.exe tauri-ui\src-tauri\binaries\claw-x86_64-pc-windows-msvc
+ren tauri-ui\src-tauri\binaries\claw-x86_64-pc-windows-msvc.exe claw-x86_64-pc-windows-msvc
 
-**Debug build (default, faster compile):**
-- **macOS/Linux:** `rust/target/debug/claw`
-- **Windows:** `rust/target/debug/claw.exe`
-
-**Release build (optimized, slower compile):**
-- **macOS/Linux:** `rust/target/release/claw`
-- **Windows:** `rust/target/release/claw.exe`
-
-If you ran `cargo build` without `--release`, the binary is in the `debug/` folder.
-
-### Verify the build succeeded
-
-Test the binary directly using its path:
-
-```bash
-# macOS/Linux (debug build)
-./rust/target/debug/claw --help
-./rust/target/debug/claw doctor
-
-# Windows PowerShell (debug build)
-.\rust\target\debug\claw.exe --help
-.\rust\target\debug\claw.exe doctor
+# Donanım dinleyicisini (Python) derle ve kopyala
+pip install pyinstaller pynvml
+pyinstaller --onefile --name hardware_daemon hardware_daemon.py
+mkdir tauri-ui\src-tauri\binaries
+copy dist\hardware_daemon.exe tauri-ui\src-tauri\binaries\hardware_daemon-x86_64-pc-windows-msvc
+# Tauri, yan uygulamaların uzantısız olmasını bekler, bu yüzden .exe uzantısını kaldırmalıyız
+ren tauri-ui\src-tauri\binaries\hardware_daemon-x86_64-pc-windows-msvc.exe hardware_daemon-x86_64-pc-windows-msvc
 ```
 
-If these commands succeed, the build is working. `claw doctor` is your first health check — it validates your API key, model access, and tool configuration.
+**Linux / macOS (Intel) için:**
+```text
+# Ana klasörden
+mkdir -p tauri-ui/src-tauri/binaries
 
-### Optional: Add to PATH
+cp rust/target/release/claw tauri-ui/src-tauri/binaries/claw-x86_64-unknown-linux-gnu
 
-If you want to run `claw` from any directory without the full path, choose one of these approaches:
-
-**Option 1: Symlink (macOS/Linux)**
-```bash
-ln -s $(pwd)/rust/target/debug/claw /usr/local/bin/claw
-```
-Then reload your shell and test:
-```bash
-claw --help
+# Donanım dinleyicisini (Python) derle ve kopyala
+pip install pyinstaller pynvml
+pyinstaller --onefile --name hardware_daemon hardware_daemon.py
+cp dist/hardware_daemon tauri-ui/src-tauri/binaries/hardware_daemon-x86_64-unknown-linux-gnu
 ```
 
-**Option 2: Use `cargo install` (all platforms)**
+### Bölüm 5: IDE'yi Başlatma
 
-Build and install to Cargo's default location (`~/.cargo/bin/`, which is usually on PATH):
-```bash
-# From the claw-code/rust/ directory
-cargo install --path . --force
+Artık tüm parçalar hazır. Tauri arayüzüne girip uygulamanızı başlatın:
 
-# Then from anywhere
-claw --help
+```text
+cd tauri-ui
+npm install
+
+# Geliştirme modunda (pencereli) açmak için:
+npm run tauri dev
+
+# Tamamen paketlenmiş bir masaüstü uygulaması (.exe, .deb) oluşturmak için:
+npm run tauri build
 ```
 
-**Option 3: Update shell profile (bash/zsh)**
+Uygulama açıldığında sol alttaki Ayarlar ikonuna tıklayarak Ollama bağlantınızı (`http://127.0.0.1:11434/v1`) veya API keyinizi girebilirsiniz.
 
-Add this line to `~/.bashrc` or `~/.zshrc`:
-```bash
-export PATH="$(pwd)/rust/target/debug:$PATH"
+---
+---
+
+## 🇬🇧 English Installation Guide
+
+Our setup relies on three distinct pieces:
+1. **Claw Engine (`rust/`)**: The source of truth for all AI logic and task execution.
+2. **Hardware Telemetry (`hardware_daemon.py`)**: A standalone Python daemon checking GPU thermals via `pynvml`.
+3. **Desktop IDE (`tauri-ui/`)**: A React/Vite/Tailwind frontend running on Tauri that interacts with the engine and telemetry as sidecars.
+
+You **do not** have to use the IDE. You can build and use the Rust engine purely as a CLI if you prefer.
+
+### Part 1: Install Dependencies
+
+**Linux (Ubuntu/Debian):**
+To compile Tauri and the Rust engine, you will need build-essential and GTK/Webkit libraries:
+```text
+sudo apt-get update
+sudo apt-get install -y libglib2.0-dev libgtk-3-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev libwebkit2gtk-4.1-dev build-essential curl wget
 ```
 
-Reload your shell:
-```bash
-source ~/.bashrc  # or source ~/.zshrc
-claw --help
+**Windows:**
+Install the [C++ Build Tools for Visual Studio](https://visualstudio.microsoft.com/visual-cpp-build-tools/).
+Make sure you have "Desktop development with C++" selected during installation.
+
+**All Platforms:**
+1. **Rust**: Install via rustup: `curl --proto '=https' --tlsv1.2 -sSf https://rustup.rs | shell`
+2. **Node.js**: Install Node 18+ (we recommend [nvm](https://github.com/nvm-sh/nvm))
+3. **Python**: Install Python 3.9+
+
+### Part 2: Build the Core CLI Engine
+
+```text
+git clone https://github.com/ultraworkers/claw-code
+cd claw-code/rust
+cargo build --release
 ```
 
-### Troubleshooting
+Once built, the binary lives at `rust/target/release/claw` (or `claw.exe` on Windows). You can use it directly in your terminal if you don't want the IDE.
 
-- **"command not found: claw"** — The binary is in `rust/target/debug/claw`, but it's not on your PATH. Use the full path `./rust/target/debug/claw` or symlink/install as above.
-- **"permission denied"** — On macOS/Linux, you may need `chmod +x rust/target/debug/claw` if the executable bit isn't set (rare).
-- **Debug vs. release** — If the build is slow, you're in debug mode (default). Add `--release` to `cargo build` for faster runtime, but the build itself will take 5–10 minutes.
+### Part 3: Install the Hardware Daemon Dependencies
 
-> [!NOTE]
-> **Auth:** claw requires an **API key** (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, etc.) — Claude subscription login is not a supported auth path.
-
-Run the workspace test suite after verifying the binary works:
-
-```bash
-cd rust
-cargo test --workspace
+```text
+cd claw-code
+pip install pynvml
 ```
 
-## Documentation map
+### Part 4: Build and Run the IDE (Tauri)
 
-- [`USAGE.md`](./USAGE.md) — quick commands, auth, sessions, config, parity harness
-- [`rust/README.md`](./rust/README.md) — crate map, CLI surface, features, workspace layout
-- [`PARITY.md`](./PARITY.md) — parity status for the Rust port
-- [`rust/MOCK_PARITY_HARNESS.md`](./rust/MOCK_PARITY_HARNESS.md) — deterministic mock-service harness details
-- [`ROADMAP.md`](./ROADMAP.md) — active roadmap and open cleanup work
-- [`PHILOSOPHY.md`](./PHILOSOPHY.md) — why the project exists and how it is operated
+The Desktop IDE requires the compiled `claw` engine and `hardware_daemon.py` to be available to it.
+We need to copy the compiled binary to the Tauri app's expected sidecar directory. Tauri expects sidecars to have the target triple appended. **NOTE: Tauri requires sidecars to NOT have a `.exe` extension**, even on Windows.
 
-## Ecosystem
+**Windows:**
+```powershell
+mkdir tauri-ui\src-tauri\binaries
+copy rust\target\release\claw.exe tauri-ui\src-tauri\binaries\claw-x86_64-pc-windows-msvc.exe
+# Compile and copy the hardware daemon (Python)
+pip install pyinstaller pynvml
+pyinstaller --onefile --name hardware_daemon hardware_daemon.py
+copy dist\hardware_daemon.exe tauri-ui\src-tauri\binaries\hardware_daemon-x86_64-pc-windows-msvc.exe
+```
 
-Claw Code is built in the open alongside the broader UltraWorkers toolchain:
+**Linux / macOS (Intel/AMD):**
+```text
+mkdir -p tauri-ui/src-tauri/binaries
+cp rust/target/release/claw tauri-ui/src-tauri/binaries/claw-x86_64-unknown-linux-gnu
+# Compile and copy the hardware daemon (Python)
+pip install pyinstaller pynvml
+pyinstaller --onefile --name hardware_daemon hardware_daemon.py
+cp dist/hardware_daemon tauri-ui/src-tauri/binaries/hardware_daemon-x86_64-unknown-linux-gnu
+```
 
-- [clawhip](https://github.com/Yeachan-Heo/clawhip)
-- [oh-my-openagent](https://github.com/code-yeongyu/oh-my-openagent)
-- [oh-my-claudecode](https://github.com/Yeachan-Heo/oh-my-claudecode)
-- [oh-my-codex](https://github.com/Yeachan-Heo/oh-my-codex)
-- [UltraWorkers Discord](https://discord.gg/5TUQKqFWd)
+### Part 5: Run
 
-## Ownership / affiliation disclaimer
+```text
+cd tauri-ui
+npm install
 
-- This repository does **not** claim ownership of the original Claude Code source material.
-- This repository is **not affiliated with, endorsed by, or maintained by Anthropic**.
+# Run in development mode
+npm run tauri dev
+
+# Or build the final application (AppImage, deb, exe, etc)
+npm run tauri build
+```
